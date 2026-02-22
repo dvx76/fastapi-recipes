@@ -1,0 +1,70 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+}
+
+.app-view {
+  min-height: 60vh;
+}
+
+.site-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #ddd;
+}
+
+.site-header nav a {
+  margin-right: 12px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  padding: 16px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 600px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+}
+
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+
+button.danger {
+  background: #c0392b;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.activity {
+  border-left: 1px solid #eee;
+  padding-left: 12px;
+}
+
+.activity-item {
+  font-size: 0.9rem;
+  padding: 6px 0;
+  border-bottom: 1px dashed #eee;
+}
