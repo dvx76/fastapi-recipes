@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -69,7 +68,6 @@ async def api_create_recipe(
         description=payload.description,
         prep_time_minutes=payload.prep_time_minutes,
         difficulty=payload.difficulty,
-        allergens=payload.allergens,
     )
     db.add(recipe)
     db.commit()

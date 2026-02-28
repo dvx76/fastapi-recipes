@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 """Non-GUI smoke tests for the Flet app.
 

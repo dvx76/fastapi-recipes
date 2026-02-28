@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 from sqlalchemy import Float, ForeignKey, Integer, String, UniqueConstraint
@@ -16,7 +17,6 @@ class Recipe(Base):
     description: Mapped[str | None] = mapped_column(String(2000))
     prep_time_minutes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     difficulty: Mapped[str] = mapped_column(String(50), default="easy", nullable=False)
-    allergens: Mapped[str] = mapped_column(String(500), default="", nullable=False)
 
     ingredients: Mapped[list[RecipeIngredient]] = relationship(
         back_populates="recipe",

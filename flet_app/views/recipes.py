@@ -1,4 +1,3 @@
-from __future__ import annotations
 
 from typing import Any
 
@@ -45,6 +44,7 @@ class RecipesView(ft.Column):
         )
 
         self._ingredient_select = ft.Dropdown(label="Ingredient")
+        self._ingredient_select.on_select = self._on_ingredient_change
         self._amount = ft.TextField(
             label="Amount", keyboard_type=ft.KeyboardType.NUMBER
         )
@@ -82,7 +82,31 @@ class RecipesView(ft.Column):
         ]
         if self._state.ingredients and not self._ingredient_select.value:
             self._ingredient_select.value = str(self._state.ingredients[0]["id"])
+        self._set_default_unit_for_selected_ingredient()
         # Only update if attached to a page.
+        try:
+            page = self.page
+        except RuntimeError:
+            return
+        page.update()
+
+    def _set_default_unit_for_selected_ingredient(self) -> None:
+        if not self._ingredient_select.value:
+            return
+        selected_ingredient = next(
+            (
+                ingredient
+                for ingredient in self._state.ingredients
+                if str(ingredient.get("id")) == str(self._ingredient_select.value)
+            ),
+            None,
+        )
+        if selected_ingredient is None:
+            return
+        self._unit.value = str(selected_ingredient.get("default_unit") or "g")
+
+    def _on_ingredient_change(self, _) -> None:
+        self._set_default_unit_for_selected_ingredient()
         try:
             page = self.page
         except RuntimeError:
@@ -160,15 +184,6 @@ class RecipesView(ft.Column):
             )
             return
 
-        # Debug: show click events arriving.
-        self._detail.controls.append(
-            ft.Text(
-                "(Debug) If buttons don't respond here, layout is intercepting clicks.",
-                size=12,
-                color=ft.Colors.BLACK_54,
-            )
-        )
-
         self._detail.controls.extend(
             [
                 ft.Row(
@@ -202,10 +217,6 @@ class RecipesView(ft.Column):
                             )
                         ),
                     ],
-                ),
-                ft.Text(
-                    f"Allergens: {recipe.get('allergens') or '—'}",
-                    color=ft.Colors.ON_SURFACE_VARIANT,
                 ),
                 ft.Divider(),
                 ft.Text("Ingredients", size=16, weight=ft.FontWeight.W_600),
@@ -339,7 +350,6 @@ class RecipesView(ft.Column):
                 ft.dropdown.Option("hard", "hard"),
             ],
         )
-        allergens = ft.TextField(label="Allergens (CSV)")
 
         def _close(_):
             dialog.open = False
@@ -351,7 +361,6 @@ class RecipesView(ft.Column):
                 "description": (description.value or "").strip() or None,
                 "prep_time_minutes": int(prep.value or "0"),
                 "difficulty": difficulty.value or "easy",
-                "allergens": (allergens.value or "").strip(),
             }
             if len(payload["title"]) < 3:
                 show_snack(page, "Title must be at least 3 characters", error=True)
@@ -375,7 +384,7 @@ class RecipesView(ft.Column):
             content=ft.Column(
                 tight=True,
                 width=380,
-                controls=[title, description, prep, difficulty, allergens],
+                controls=[title, description, prep, difficulty],
             ),
             actions=[
                 ft.TextButton("Cancel", on_click=_close),

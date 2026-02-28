@@ -1,7 +1,7 @@
-# Agent Handoff: `fastapi-tutorial/recipes_app`
+# Agent Handoff: `fastapi-recipes`
 
 This repository contains a small FastAPI “Recipe Box” exercise app used for teaching.
-The focus is **API-first JSON** plus a **static SPA frontend** (no build tooling) that consumes the API.
+The focus is **API-first JSON** plus a **Python Flet desktop frontend**.
 
 ## Goals
 
@@ -11,80 +11,90 @@ The focus is **API-first JSON** plus a **static SPA frontend** (no build tooling
   - SQLAlchemy + SQLite persistence
   - OAuth2 password grant flow (`/token`) + JWT auth
   - Basic automated tests (`pytest` + `TestClient`)
+  - A simple desktop UI with Flet that consumes the API
 - Keep everything runnable in minutes, suitable for a 1–2 hour student exercise.
 
 ## Non-goals
 
 - No HTMX/Jinja server-rendered templates.
+- No JS SPA build tooling (no npm, no Vite).
 - No SSE/WebSockets.
-- No frontend build tooling (no npm, no Vite).
 - No full user management (only a demo user).
 
 ## Working directory
 
 Run everything from:
 
-- `/Users/dfabrice/dev/github/fastapi-tutorial`
+- `/Users/dfabrice/dev/github/fastapi-recipes`
 
 `uv` is the package manager and runner.
 
 ## How to run
 
-Start the dev server:
+Start the API server:
 
 ```bash
-cd /Users/dfabrice/dev/github/fastapi-tutorial
-uv run uvicorn recipes_app.app.main:app --reload
+cd /Users/dfabrice/dev/github/fastapi-recipes
+uv run fastapi dev
 ```
 
-Open:
+Start the Flet desktop app (in another terminal):
 
-- `http://127.0.0.1:8000/`
+```bash
+cd /Users/dfabrice/dev/github/fastapi-recipes
+uv run python -m flet_app.main
+```
+
+For hot reload while iterating on the Flet app:
+
+```bash
+cd /Users/dfabrice/dev/github/fastapi-recipes
+uv run flet run -m -d -r flet_app.main
+```
 
 ## How to test
 
 ```bash
-cd /Users/dfabrice/dev/github/fastapi-tutorial
-uv run pytest -q recipes_app/tests
+cd /Users/dfabrice/dev/github/fastapi-recipes
+uv run pytest -q
 ```
 
 ## App structure
 
-All exercise code lives under `recipes_app/`:
-
-- `recipes_app/app/main.py`
+- `app/main.py`
   - Creates the FastAPI app.
-  - Mounts static files on `/static`.
-  - Serves the SPA at `GET /` via `FileResponse(recipes_app/static/index.html)`.
-- `recipes_app/app/db.py`
+  - Registers API routers.
+  - Does **not** serve a web frontend from `/`.
+- `app/db.py`
   - SQLAlchemy engine + `SessionLocal`.
-  - Uses env var `RECIPE_DB` when set, otherwise defaults to a local sqlite file.
-- `recipes_app/app/models.py`
+  - Uses env var `RECIPE_DB` when set, otherwise defaults to local SQLite.
+- `app/models.py`
   - SQLAlchemy models:
     - `Recipe`, `Ingredient`, `RecipeIngredient`
     - Bonus: `MenuPlan`
-- `recipes_app/app/schemas.py`
+- `app/schemas.py`
   - Pydantic schemas for request/response.
-- `recipes_app/app/auth.py`
+- `app/auth.py`
   - OAuth2 password grant (`OAuth2PasswordBearer(tokenUrl="/token")`).
   - JWT creation/verification.
   - Hardcoded demo user.
-- `recipes_app/app/routers/auth.py`
+- `app/routers/auth.py`
   - `POST /token` (password grant)
   - `GET /users/me`
-- `recipes_app/app/routers/recipes.py`
+- `app/routers/recipes.py`
   - JSON endpoints for recipes + add ingredient to recipe.
-- `recipes_app/app/routers/ingredients.py`
+- `app/routers/ingredients.py`
   - JSON endpoints for ingredients.
-- `recipes_app/app/routers/menu.py`
+- `app/routers/menu.py`
   - Bonus JSON endpoints for menu planning.
-- `recipes_app/static/index.html`
-  - Bootstrap 5 SPA shell.
-- `recipes_app/static/app.js`
-  - Vanilla JS state management + `fetch` wrapper.
-  - Handles login and Bearer token storage.
-- `recipes_app/static/app.css`
-  - Small CSS tweaks.
+- `flet_app/main.py`
+  - Flet app entrypoint and app-level view switching.
+- `flet_app/api.py`
+  - HTTP client wrapper for backend API calls.
+- `flet_app/views/`
+  - Screen implementations (`login`, `recipes`, `ingredients`, `menu`).
+- `flet_app/widgets/ui.py`
+  - Shared UI helpers (snackbars, confirm dialog).
 
 ## Auth behavior (important)
 
@@ -94,15 +104,15 @@ All exercise code lives under `recipes_app/`:
 - The frontend obtains a token using:
   - `POST /token` with `Content-Type: application/x-www-form-urlencoded`
   - fields: `username`, `password`
-- The frontend stores the token in `localStorage` under `access_token`.
 - API calls include:
   - `Authorization: Bearer <token>`
+- Token is kept in-memory in the Flet app state.
 
-If an API call returns `401`, the frontend clears the token.
+If an API call returns `401`, the Flet app should clear auth state and return to login.
 
 ## API contract (frontend expectations)
 
-The SPA expects these JSON endpoints:
+The Flet app expects these JSON endpoints:
 
 - Auth:
   - `POST /token` → `{access_token, token_type}`
@@ -123,15 +133,15 @@ The SPA expects these JSON endpoints:
 
 ## Common pitfalls / conventions
 
-- Keep all “public” API routes JSON-first and stable; the SPA is coupled to them.
+- Keep API routes JSON-first and stable; the Flet app is coupled to them.
 - Prefer explicit `response_model=` on JSON endpoints.
-- Avoid adding frontend tooling (npm/build steps) unless explicitly requested.
-- Keep the scope small (this is course material).
+- Keep backend changes minimal when making frontend changes.
+- Avoid adding JS frontend tooling unless explicitly requested.
+- Keep scope small (this is course material).
 
 ## Future enhancements (safe)
 
-- Improve schema typing for allergens (enum) and difficulty (enum).
+- Improve schema typing for difficulty (enum).
 - Add `PATCH` for partial updates.
 - Add `DELETE /api/recipes/{id}/ingredients/{ingredient_id}`.
-- Expand bonus MenuPlan HTML inside the SPA.
-
+- Improve Flet responsive layout switching for very narrow widths.

@@ -1,9 +1,9 @@
-# Recipe Box — API-first exercise spec
+# Recipe Box — API-first + Flet desktop exercise spec
 
 ## Purpose
 
-This is a teaching exercise: students implement a FastAPI backend that exposes a JSON API.
-A small “no build” SPA frontend (Bootstrap + vanilla JS) is provided and consumes the API.
+This is a teaching exercise: students implement a FastAPI backend that exposes a JSON API,
+and a small Python Flet desktop frontend that consumes the API.
 
 Key learning goals:
 
@@ -11,12 +11,14 @@ Key learning goals:
 - SQLAlchemy + SQLite persistence with a DB dependency
 - OAuth2 password grant flow (`/token`) and JWT-protected endpoints
 - Writing basic tests with `pytest` and `fastapi.testclient.TestClient`
+- Building a desktop client UI in Flet that integrates with the API
 
 ## Runtime contract
 
-- The app is served from the same origin as the API.
-- `GET /` serves `recipes_app/static/index.html`.
-- `/static/*` serves JS/CSS assets.
+- Backend is API-first and served by FastAPI.
+- `uv run fastapi dev` should auto-discover and run `app.main:app`.
+- Frontend is a separate Flet desktop app launched from `flet_app/main.py`.
+- Backend does not need to serve static web assets from `/`.
 
 ## Demo auth
 
@@ -25,6 +27,7 @@ Key learning goals:
 - OAuth2 password grant endpoint:
   - `POST /token` with form-encoded body (`username`, `password`)
   - Response: `{ "access_token": "...", "token_type": "bearer" }`
+- Desktop app stores token in memory and sends bearer auth on protected routes.
 
 ## Data model
 
@@ -35,7 +38,6 @@ Key learning goals:
 - `description: str | null`
 - `prep_time_minutes: int` (>= 0)
 - `difficulty: str`
-- `allergens: str` (CSV)
 
 ### Ingredient
 
@@ -87,13 +89,38 @@ Join table:
 - `GET /api/menu?label=...` (label defaults to `quick`)
 - `POST /api/menu` (auth)
 
+## Frontend requirements (Flet)
+
+- Login screen with username/password and sign-in action via `/token`.
+- Recipes screen:
+  - list/search recipes
+  - select recipe to view details
+  - create recipe
+  - delete recipe
+  - add ingredient to selected recipe
+- Ingredients screen:
+  - list ingredients
+  - create ingredient
+- Menu screen:
+  - load menu by label (default `quick`)
+- Show user feedback for errors/success (snackbar/dialog patterns).
+- Keep window usable at small dimensions (mobile-like size on desktop).
+
+## Run commands
+
+- API server:
+  - `uv run fastapi dev`
+- Flet desktop app:
+  - `uv run python -m flet_app.main`
+- Flet hot reload:
+  - `uv run flet run -m -d -r flet_app.main`
+
 ## Test expectations
 
-Minimum tests:
+Minimum backend tests:
 
-1) `POST /token` success
-2) `POST /api/recipes` without token → 401
-3) `POST /api/recipes` with token → 200 + correct JSON
-4) `GET /api/recipes/{missing}` → 404
-5) Bonus: `GET /api/menu` without label → label is `quick`
-
+1. `POST /token` success
+2. `POST /api/recipes` without token -> 401
+3. `POST /api/recipes` with token -> 200 + correct JSON
+4. `GET /api/recipes/{missing}` -> 404
+5. Bonus: `GET /api/menu` without label -> label is `quick`
