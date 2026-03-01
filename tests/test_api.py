@@ -66,3 +66,64 @@ def test_menu_default_label_filter():
     resp = client.get("/api/menu")
     assert resp.status_code == 200
     assert resp.json()["label"] == "quick"
+
+
+def test_delete_ingredient_success_with_token():
+    app = _create_app()
+    client = TestClient(app)
+    token = _get_token(client)
+
+    created = client.post(
+        "/api/ingredients",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "Salt", "default_unit": "g"},
+    )
+    assert created.status_code == 200
+    ingredient_id = created.json()["id"]
+
+    resp = client.delete(
+        f"/api/ingredients/{ingredient_id}",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert resp.status_code == 200
+
+
+def test_delete_ingredient_in_use_returns_409():
+    app = _create_app()
+    client = TestClient(app)
+    token = _get_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    ingredient_resp = client.post(
+        "/api/ingredients",
+        headers=headers,
+        json={"name": "Tomato", "default_unit": "g"},
+    )
+    assert ingredient_resp.status_code == 200
+    ingredient_id = ingredient_resp.json()["id"]
+
+    recipe_resp = client.post(
+        "/api/recipes",
+        headers=headers,
+        json={
+            "title": "Tomato Pasta",
+            "prep_time_minutes": 10,
+            "difficulty": "easy",
+        },
+    )
+    assert recipe_resp.status_code == 200
+    recipe_id = recipe_resp.json()["id"]
+
+    add_resp = client.post(
+        f"/api/recipes/{recipe_id}/ingredients",
+        headers=headers,
+        json={"ingredient_id": ingredient_id, "amount": 100, "unit": "g"},
+    )
+    assert add_resp.status_code == 200
+
+    delete_resp = client.delete(f"/api/ingredients/{ingredient_id}", headers=headers)
+    assert delete_resp.status_code == 409
+    assert (
+        delete_resp.json()["detail"]
+        == "Ingredient can't be deleted because it's still used in recipes."
+    )

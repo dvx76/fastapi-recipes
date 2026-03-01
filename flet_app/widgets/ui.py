@@ -21,11 +21,17 @@ def confirm_dialog(
     confirm_text: str = "Confirm",
     cancel_text: str = "Cancel",
 ) -> None:
+    dialog: ft.AlertDialog | None = None
+
     def _close(_):
+        if dialog is None:
+            return
         dialog.open = False
         page.update()
 
     def _confirm(_):
+        if dialog is None:
+            return
         dialog.open = False
         page.update()
         on_confirm()
@@ -40,6 +46,6 @@ def confirm_dialog(
         ],
         actions_alignment=ft.MainAxisAlignment.END,
     )
-    page.dialog = dialog
+    page.overlay.append(dialog)
     dialog.open = True
     page.update()

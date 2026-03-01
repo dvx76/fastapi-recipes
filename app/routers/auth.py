@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app.auth import authenticate_user, create_access_token, get_current_user
+from app.auth import authenticate_user, create_access_token
 
 router = APIRouter(tags=["auth"])
 
@@ -17,8 +17,3 @@ def token(form_data: OAuth2PasswordRequestForm = Depends()):
         )
     access_token = create_access_token(subject=form_data.username)
     return {"access_token": access_token, "token_type": "bearer"}
-
-
-@router.get("/users/me")
-def users_me(user: str = Depends(get_current_user)):
-    return {"username": user}

@@ -8,11 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import get_current_user
 from app.db import get_db
 from app.models import Ingredient, Recipe, RecipeIngredient
-from app.schemas import (
-    RecipeCreate,
-    RecipeRead,
-    RecipeUpdate,
-)
+from app.schemas import RecipeCreate, RecipeRead
 
 router = APIRouter(tags=["recipes"])
 
@@ -75,21 +71,6 @@ async def api_create_recipe(
     return _get_recipe_or_404(db, recipe.id)
 
 
-@router.put("/api/recipes/{recipe_id}", response_model=RecipeRead)
-async def api_update_recipe(
-    recipe_id: int,
-    payload: RecipeUpdate,
-    db: Session = Depends(get_db),
-    _user: str = Depends(get_current_user),
-) -> Recipe:
-    recipe = _get_recipe_or_404(db, recipe_id)
-    data = payload.model_dump(exclude_unset=True)
-    for key, value in data.items():
-        setattr(recipe, key, value)
-    db.commit()
-    return _get_recipe_or_404(db, recipe_id)
-
-
 @router.delete("/api/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def api_delete_recipe(
     recipe_id: int,
@@ -99,7 +80,6 @@ async def api_delete_recipe(
     recipe = db.scalar(select(Recipe).where(Recipe.id == recipe_id))
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
-    title = recipe.title
     db.delete(recipe)
     db.commit()
     return None

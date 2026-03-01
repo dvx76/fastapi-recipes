@@ -110,6 +110,15 @@ class ApiClient:
             self._raise_for_status(resp)
             return resp.json()
 
+    def delete_ingredient(self, ingredient_id: int) -> None:
+        with httpx.Client(base_url=self.base_url) as client:
+            resp = client.delete(
+                f"/api/ingredients/{ingredient_id}",
+                headers=self._headers(),
+            )
+            self._raise_for_status(resp)
+            return None
+
     def get_menu(self, label: str = "quick") -> dict[str, Any]:
         with httpx.Client(base_url=self.base_url) as client:
             resp = client.get(
@@ -119,4 +128,3 @@ class ApiClient:
             )
             self._raise_for_status(resp)
             return resp.json()
-

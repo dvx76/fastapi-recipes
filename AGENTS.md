@@ -80,7 +80,6 @@ uv run pytest -q
   - Hardcoded demo user.
 - `app/routers/auth.py`
   - `POST /token` (password grant)
-  - `GET /users/me`
 - `app/routers/recipes.py`
   - JSON endpoints for recipes + add ingredient to recipe.
 - `app/routers/ingredients.py`
@@ -116,20 +115,18 @@ The Flet app expects these JSON endpoints:
 
 - Auth:
   - `POST /token` → `{access_token, token_type}`
-  - `GET /users/me` → `{username}`
 - Recipes:
   - `GET /api/recipes?search=...`
   - `POST /api/recipes` (auth)
   - `GET /api/recipes/{id}`
-  - `PUT /api/recipes/{id}` (auth)
   - `DELETE /api/recipes/{id}` (auth)
   - `POST /api/recipes/{id}/ingredients` (auth)
 - Ingredients:
   - `GET /api/ingredients`
   - `POST /api/ingredients` (auth)
+  - `DELETE /api/ingredients/{id}` (auth)
 - Bonus:
   - `GET /api/menu?label=...` (default label: `quick`)
-  - `POST /api/menu` (auth)
 
 ## Common pitfalls / conventions
 

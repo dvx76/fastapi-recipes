@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.db import get_db
-from app.models import Ingredient
+from app.models import Ingredient, RecipeIngredient
 from app.schemas import IngredientCreate, IngredientRead
 
 router = APIRouter(tags=["ingredients"])
@@ -32,3 +32,27 @@ def api_create_ingredient(
         raise HTTPException(status_code=409, detail="Ingredient name must be unique")
     db.refresh(ingredient)
     return ingredient
+
+
+@router.delete("/api/ingredients/{ingredient_id}")
+def api_delete_ingredient(
+    ingredient_id: int,
+    db: Session = Depends(get_db),
+    _user: str = Depends(get_current_user),
+) -> dict[str, str]:
+    ingredient = db.scalar(select(Ingredient).where(Ingredient.id == ingredient_id))
+    if ingredient is None:
+        raise HTTPException(status_code=404, detail="Ingredient not found")
+
+    in_use = db.scalar(
+        select(RecipeIngredient).where(RecipeIngredient.ingredient_id == ingredient_id)
+    )
+    if in_use is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Ingredient can't be deleted because it's still used in recipes.",
+        )
+
+    db.delete(ingredient)
+    db.commit()
+    return {"status": "deleted"}

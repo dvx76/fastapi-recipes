@@ -3,7 +3,7 @@ import flet as ft
 
 from flet_app.api import ApiClient, ApiError
 from flet_app.state import AppState
-from flet_app.widgets.ui import show_snack
+from flet_app.widgets.ui import confirm_dialog, show_snack
 
 
 class IngredientsView(ft.Column):
@@ -68,11 +68,47 @@ class IngredientsView(ft.Column):
                     content=ft.ListTile(
                         title=ft.Text(ing.get("name", ""), weight=ft.FontWeight.W_600),
                         subtitle=ft.Text(subtitle, color=ft.Colors.ON_SURFACE_VARIANT),
+                        trailing=ft.IconButton(
+                            icon=ft.Icons.DELETE_OUTLINE,
+                            tooltip="Delete ingredient",
+                            on_click=lambda _, iid=ing["id"], name=ing.get("name", ""): self._confirm_delete_ingredient(
+                                iid,
+                                str(name),
+                            ),
+                        ),
                     ),
                 )
             )
         if self.page:
             self.page.update()
+
+    def _confirm_delete_ingredient(self, ingredient_id: int, name: str) -> None:
+        page = self.page
+        if page is None:
+            return
+
+        def _do_delete():
+            self._delete_ingredient(ingredient_id)
+
+        confirm_dialog(
+            page,
+            "Delete ingredient?",
+            f"This will delete '{name}'.",
+            _do_delete,
+            confirm_text="Delete",
+        )
+
+    def _delete_ingredient(self, ingredient_id: int) -> None:
+        page = self.page
+        if page is None:
+            return
+        try:
+            self._api.delete_ingredient(ingredient_id)
+        except ApiError as e:
+            self._handle_api_error(e)
+            return
+        show_snack(page, "Ingredient deleted")
+        self._load(None)
 
     def _open_create(self, _):
         page = self.page

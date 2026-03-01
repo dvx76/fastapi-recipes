@@ -16,12 +16,6 @@ class IngredientRead(IngredientBase):
     model_config = {"from_attributes": True}
 
 
-class RecipeIngredientCreate(BaseModel):
-    ingredient_id: int
-    amount: float = Field(gt=0)
-    unit: str = Field(min_length=1, max_length=50)
-
-
 class RecipeIngredientRead(BaseModel):
     ingredient: IngredientRead
     amount: float
